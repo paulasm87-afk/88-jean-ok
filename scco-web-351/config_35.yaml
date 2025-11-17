@@ -1,0 +1,298 @@
+## Cognitive Clone System v3.5 Web - Configuração Inicial
+## NUNCA avançar automaticamente entre fases - sempre pausar
+
+version: "3.5-web"
+sistema: "Cognitive Clone System"
+ambiente: "Claude Code Web"
+created: "2025-11-16"
+
+# ═══════════════════════════════════════════════════════════
+# ESTRUTURA DE DIRETÓRIOS
+# ═══════════════════════════════════════════════════════════
+directories:
+  base: "clone-web"
+  branch_pattern: "clone-web/{target_normalized}-{session_id}"
+  
+  structure:
+    - ".config/"                           # Configuração central
+    - ".config/progress.json"              # ⭐ FONTE DA VERDADE
+    - "sources/"                           # ⭐ Sistema de sources/knowledge
+    - "sources/sources-index.json"         # Índice central
+    - "sources/usage-report.md"            # Relatório auto-gerado
+    - "sources/conflicts-detected.json"    # Conflitos detectados
+    - "fase0_mapeamento/"
+    - "fase1_arqueologia/"
+    - "fase2_linguistica/"
+    - "fase3_cognicao/"
+    - "fase4_psicometria/"
+    - "fase5_synthesis/"
+
+# ═══════════════════════════════════════════════════════════
+# SISTEMA DE SOURCES/KNOWLEDGE
+# ═══════════════════════════════════════════════════════════
+sources:
+  naming_convention:
+    raw: "{source_name}-raw.md"              # Conteúdo bruto (web_fetch)
+    v1: "{source_name}-knowledge-v1.md"      # Após Fase 1
+    v2: "{source_name}-knowledge-v2.md"      # Após Fase 2
+    v3: "{source_name}-knowledge-v3.md"      # Após Fase 3
+    v4: "{source_name}-knowledge-v4.md"      # Após Fase 4
+    final: "{source_name}-knowledge.md"      # Consolidado final
+  
+  metadata_required:
+    - source_id          # T1-001, T2-003, etc
+    - source_name        # biografia-isaacson
+    - source_type        # autobiography, interview, article, podcast
+    - author             # Autor/criador
+    - year               # Ano de publicação
+    - url                # ⭐ OBRIGATÓRIA
+    - downloaded_at      # ISO timestamp
+    - word_count         # Total de palavras
+    - language           # Idioma (en, pt, etc)
+    - reliability        # 0-100
+    - processing_status  # raw, processing, completed
+  
+  enrichment_progressive:
+    fase1: ["timeline_events", "critical_decisions", "quotes", "patterns"]
+    fase2: ["linguistic_patterns", "catchphrases", "syntactic_patterns", "signature_vocabulary"]
+    fase3: ["decision_heuristics", "values_manifestations", "cognitive_patterns", "operational_modes"]
+    fase4: ["psychometric_evidence", "personality_traits", "superpowers", "kryptonites"]
+  
+  tags_system:
+    mandatory: true
+    format: "#category #subcategory #year #type"
+    examples:
+      - "#timeline #childhood #formative #1955-1960"
+      - "#decision #critical #founding #1976"
+      - "#quote #signature #innovation"
+      - "#heuristic #speed #execution"
+
+# ═══════════════════════════════════════════════════════════
+# CHECKPOINT DUPLO (LOCAL + CENTRAL)
+# ═══════════════════════════════════════════════════════════
+checkpoint:
+  strategy: "dual"  # Local (.checkpoint.json) + Central (progress.json)
+  
+  local:
+    path: "fase{N}_{nome}/.checkpoint.json"
+    fields:
+      - fase
+      - status
+      - completion_pct
+      - dados_processados
+      - timestamp
+  
+  central:
+    path: ".config/progress.json"  # ⭐ FONTE DA VERDADE
+    fields:
+      - session_id
+      - target_name
+      - branch
+      - fase_atual
+      - fases: {}  # Consolidação de todos os locais
+      - ultima_atualizacao
+      - total_sources
+      - sources_processadas
+  
+  validation:
+    sync_check: true  # Validar local ↔ central
+    auto_recovery: true
+
+# ═══════════════════════════════════════════════════════════
+# CONTROLE DE FLUXO
+# ═══════════════════════════════════════════════════════════
+flow_control:
+  pause_after_phase: true  # ⭐ OBRIGATÓRIO - NUNCA avançar automaticamente
+  
+  interface_ascii:
+    enabled: true
+    show_after_checkpoint: true
+  
+  comandos_interativos:
+    - "[C]ontinuar"      # Avançar para próxima fase
+    - "[R]efinar"        # Melhorar fase atual
+    - "[V]er"            # Visualizar outputs
+    - "[A]bortar"        # Cancelar execução
+  
+  validation_required:
+    - checkpoint_sync    # Local e central sincronizados
+    - files_created      # Todos arquivos esperados existem
+    - metadata_complete  # YAML frontmatter completo
+    - tags_present       # Tags em conteúdo knowledge
+
+# ═══════════════════════════════════════════════════════════
+# RATE LIMITING
+# ═══════════════════════════════════════════════════════════
+rate_limiting:
+  base_limit: 100  # requests/hora
+  strategy: "per_session"
+  
+  calculation: |
+    # Se 2 sessões simultâneas: 50 req/h cada
+    # Se 1 sessão: 100 req/h
+    rate = base_limit / num_active_sessions
+  
+  phases_intensity:
+    fase0: 40   # Web search intenso
+    fase1: 20   # Processamento moderado
+    fase2: 15   # Análise linguística
+    fase3: 15   # Análise cognitiva
+    fase4: 10   # Psicometria
+    fase5: 5    # Synthesis final
+
+# ═══════════════════════════════════════════════════════════
+# SESSION ID
+# ═══════════════════════════════════════════════════════════
+session:
+  format: "YYYYMMDD-HHMM"  # Exemplo: 20251116-1452
+  generation: |
+    from datetime import datetime
+    session_id = datetime.now().strftime("%Y%m%d-%H%M")
+
+# ═══════════════════════════════════════════════════════════
+# FASES DO SISTEMA
+# ═══════════════════════════════════════════════════════════
+fases:
+  fase0:
+    nome: "Mapeamento"
+    prompt: "PROMPT_1_PREPARACAO_35.md"
+    outputs:
+      - "kb_sources.yaml"
+      - "priority_matrix.yaml"
+      - "sources/*-raw.md"           # ⭐ CRIAR arquivos raw
+      - "sources/sources-index.json" # ⭐ INICIAR índice
+    tools: ["web_search", "web_fetch"]
+    checkpoint: "fase0_mapeamento/.checkpoint.json"
+  
+  fase1:
+    nome: "Arqueologia Mental"
+    prompt: "PROMPT_2_ARQUEOLOGIA_35.md"
+    inputs:
+      - "sources/*-raw.md"           # Processar raw
+    outputs:
+      - "mental_archaeology.md"
+      - "sources/*-knowledge-v1.md"  # ⭐ CRIAR v1
+      - "sources/usage-report.md"    # ⭐ GERAR relatório
+    checkpoint: "fase1_arqueologia/.checkpoint.json"
+  
+  fase2:
+    nome: "Linguística"
+    prompt: "PROMPT_3_LINGUISTICA_35.md"
+    inputs:
+      - "sources/*-knowledge-v1.md"  # ⭐ LER v1 (NÃO raw)
+    outputs:
+      - "language_forensics.md"
+      - "sources/*-knowledge-v2.md"  # ⭐ CRIAR v2 (v1 + linguistic)
+    checkpoint: "fase2_linguistica/.checkpoint.json"
+  
+  fase3:
+    nome: "Arquitetura Cognitiva"
+    prompt: "PROMPT_4_COGNITIVA_35.md"
+    inputs:
+      - "sources/*-knowledge-v2.md"  # ⭐ LER v2
+    outputs:
+      - "cognitive_architecture.md"
+      - "sources/*-knowledge-v3.md"  # ⭐ CRIAR v3 (v2 + cognitive)
+      - "sources/conflicts-detected.json"  # ⭐ DETECTAR conflitos
+    checkpoint: "fase3_cognicao/.checkpoint.json"
+  
+  fase4:
+    nome: "Perfil Psicométrico"
+    prompt: "PROMPT_5_PSICOMETRICA_35.md"
+    inputs:
+      - "sources/*-knowledge-v3.md"  # ⭐ LER v3
+    outputs:
+      - "psychometric_profile.md"
+      - "sources/*-knowledge-v4.md"  # ⭐ CRIAR v4 (v3 + psychometric)
+      - "sources/*-knowledge.md"     # ⭐ CRIAR final consolidado
+    checkpoint: "fase4_psicometria/.checkpoint.json"
+  
+  fase5:
+    nome: "System Prompt Synthesis"
+    prompt: "PROMPT_6_SYSTEM_PROMPT_35.md"
+    inputs:
+      - "sources/*-knowledge.md"     # ⭐ LER TODOS finais
+      - "mental_archaeology.md"
+      - "language_forensics.md"
+      - "cognitive_architecture.md"
+      - "psychometric_profile.md"
+    outputs:
+      - "system_prompt_FINAL.md"     # 3500-5000 palavras
+      - "test_scenarios.md"
+    checkpoint: "fase5_synthesis/.checkpoint.json"
+
+# ═══════════════════════════════════════════════════════════
+# COMANDOS AVANÇADOS
+# ═══════════════════════════════════════════════════════════
+commands:
+  enriquecer_source:
+    syntax: "/enriquecer-source [nome] [fase]"
+    description: "Reenriquecer source específica em fase determinada"
+    example: "/enriquecer-source biografia-isaacson fase2"
+  
+  reprocessar_sources:
+    syntax: "/reprocessar-sources --fase=X --foco=Y"
+    description: "Reprocessar com foco em gap identificado"
+    example: "/reprocessar-sources --fase=1 --foco=timeline_1972-1976"
+  
+  snapshot_sources:
+    syntax: "/snapshot-sources"
+    description: "Criar backup do estado atual (opcional)"
+
+# ═══════════════════════════════════════════════════════════
+# QUALITY METRICS
+# ═══════════════════════════════════════════════════════════
+quality_thresholds:
+  fase0: 85  # Mapeamento completo
+  fase1: 80  # Arqueologia mental
+  fase2: 75  # Análise linguística
+  fase3: 75  # Arquitetura cognitiva
+  fase4: 70  # Perfil psicométrico
+  fase5: 90  # System prompt final
+  
+  sources:
+    min_tier1_sources: 3
+    min_total_sources: 5
+    min_reliability: 70
+    coverage_completeness: 85
+
+# ═══════════════════════════════════════════════════════════
+# VALIDAÇÃO FINAL
+# ═══════════════════════════════════════════════════════════
+validation:
+  system_prompt:
+    min_words: 3500
+    max_words: 5000
+    required_sections: 16
+    no_placeholders: true
+    authenticity_markers: true
+  
+  sources:
+    all_have_yaml: true
+    all_have_tags: true
+    all_versioned: true
+    index_updated: true
+    conflicts_resolved: true
+
+# ═══════════════════════════════════════════════════════════
+# METADATA
+# ═══════════════════════════════════════════════════════════
+metadata:
+  version: "3.5-web"
+  release_date: "2025-11-16"
+  features_implemented: 49
+  architecture: "sequential-phases"
+  deployment: "claude-code-web"
+  
+  changes_from_v3:
+    - "Sistema completo de sources/knowledge com versionamento"
+    - "Checkpoint duplo (local + central)"
+    - "Interface ASCII após cada fase"
+    - "Pausa obrigatória entre fases"
+    - "Enriquecimento progressivo (NÃO reprocessar)"
+    - "sources-index.json automático"
+    - "usage-report.md auto-gerado"
+    - "conflicts-detected.json na Fase 3"
+    - "Metadados YAML em todos sources"
+    - "Sistema de tags multi-dimensional"
+    - "Comandos avançados de gerenciamento"
